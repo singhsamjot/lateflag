@@ -16,6 +16,9 @@ DEMO_CASES = (
     ("fixtures/03-assigned-gate.json", "assigned-gate"),
     ("fixtures/04-strict-online-unreachable.json", "strict-online"),
     ("fixtures/05-same-scanner-repeat.json", "unrestricted"),
+    ("fixtures/06-reconnect-still-disconnected.json", "unrestricted"),
+    ("fixtures/07-strict-online-reconnect.json", "strict-online"),
+    ("fixtures/08-reconnect-after-authority.json", "unrestricted"),
 )
 
 
@@ -29,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "target",
-        help="fixture JSON path, or 'demo' to run the five published fixtures",
+        help="fixture JSON path, or 'demo' to run the published fixtures",
     )
     parser.add_argument(
         "--policy",
@@ -73,4 +76,5 @@ def run_one(path: Path, display: str, policy: str) -> str:
         conflicts=conflicts,
         recorded_count=len(recorded),
         include_assignment_note=include_assignment_note,
+        steps=engine.steps,
     )

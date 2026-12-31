@@ -31,11 +31,23 @@ class Scan:
 
 
 @dataclass(frozen=True)
+class ReachabilityChange:
+    scanner: str
+    authority_reachable: bool
+
+
+@dataclass(frozen=True)
 class Decision:
     scanner: str
     ticket: str
     outcome: str
     reason: str
+
+
+@dataclass(frozen=True)
+class ReachabilityNotice:
+    scanner: str
+    authority_reachable: bool
 
 
 @dataclass(frozen=True)
@@ -50,7 +62,7 @@ class Fixture:
     tickets: list[Ticket]
     gates: list[Gate]
     scanners: list[Scanner]
-    scans: list[Scan]
+    scans: list[Scan | ReachabilityChange]
 
 
 @dataclass

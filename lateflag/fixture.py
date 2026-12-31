@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from lateflag.model import Fixture, Gate, Scan, Scanner, Ticket
+from lateflag.model import Fixture, Gate, ReachabilityChange, Scan, Scanner, Ticket
 
 
 class FixtureError(ValueError):
@@ -24,7 +24,7 @@ def parse_fixture(raw: object) -> Fixture:
     tickets = [_ticket(item) for item in _list(raw, "tickets")]
     gates = [_gate(item) for item in _list(raw, "gates")]
     scanners = [_scanner(item) for item in _list(raw, "scanners")]
-    scans = [_scan(item) for item in _list(raw, "scans")]
+    scans = [_event(item) for item in _list(raw, "scans")]
     fixture = Fixture(tickets=tickets, gates=gates, scanners=scanners, scans=scans)
     _validate(fixture)
     return fixture
@@ -65,12 +65,23 @@ def _scanner(item: object) -> Scanner:
     return Scanner(id=scanner_id, gate=gate, authority_reachable=reachable)
 
 
-def _scan(item: object) -> Scan:
+def _event(item: object) -> Scan | ReachabilityChange:
     if not isinstance(item, dict):
         raise FixtureError("each scan must be an object")
     scanner = item.get("scanner")
+    if not isinstance(scanner, str):
+        raise FixtureError("each scan needs a scanner")
+    has_ticket = "ticket" in item
+    has_reachability = "authority_reachable" in item
+    if has_ticket and has_reachability:
+        raise FixtureError("reachability change in the middle of a scan is refused")
+    if has_reachability:
+        reachable = item.get("authority_reachable")
+        if not isinstance(reachable, bool):
+            raise FixtureError("reachability change needs authority_reachable true or false")
+        return ReachabilityChange(scanner=scanner, authority_reachable=reachable)
     ticket = item.get("ticket")
-    if not isinstance(scanner, str) or not isinstance(ticket, str):
+    if not isinstance(ticket, str):
         raise FixtureError("each scan needs scanner and ticket")
     return Scan(scanner=scanner, ticket=ticket)
 
@@ -91,8 +102,12 @@ def _validate(fixture: Fixture) -> None:
     for scanner in fixture.scanners:
         if scanner.gate not in gate_ids:
             raise FixtureError(f"scanner {scanner.id} is at unknown gate {scanner.gate}")
-    for scan in fixture.scans:
-        if scan.scanner not in scanner_ids:
-            raise FixtureError(f"scan names unknown scanner {scan.scanner}")
-        if scan.ticket not in ticket_ids:
-            raise FixtureError(f"scan names unknown ticket {scan.ticket}")
+    for event in fixture.scans:
+        if event.scanner not in scanner_ids:
+            if isinstance(event, ReachabilityChange):
+                raise FixtureError(
+                    f"reachability change names unknown scanner {event.scanner}"
+                )
+            raise FixtureError(f"scan names unknown scanner {event.scanner}")
+        if isinstance(event, Scan) and event.ticket not in ticket_ids:
+            raise FixtureError(f"scan names unknown ticket {event.ticket}")
