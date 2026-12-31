@@ -1,0 +1,14 @@
+{
+  "tickets": [{"id": "T", "assigned_gate": "A"}],
+  "gates": ["A", "B"],
+  "scanners": [
+    {"id": "door-b", "gate": "B", "authority_reachable": false},
+    {"id": "door-a1", "gate": "A", "authority_reachable": false},
+    {"id": "door-a2", "gate": "A", "authority_reachable": false}
+  ],
+  "scans": [
+    {"scanner": "door-b", "ticket": "T"},
+    {"scanner": "door-a1", "ticket": "T"},
+    {"scanner": "door-a2", "ticket": "T"}
+  ]
+}
