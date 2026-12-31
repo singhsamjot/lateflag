@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from lateflag.model import Admission, Decision
+from lateflag.model import Admission, Decision, ReachabilityNotice
 
 
 FORBIDDEN_UNDO_PHRASES = (
@@ -15,6 +15,18 @@ FORBIDDEN_UNDO_PHRASES = (
 
 def format_decision(decision: Decision) -> str:
     return f"{decision.scanner} {decision.ticket}: {decision.outcome} — {decision.reason}"
+
+
+def format_reachability(notice: ReachabilityNotice) -> str:
+    if notice.authority_reachable:
+        return f"{notice.scanner}: reachable — uploaded local admissions"
+    return f"{notice.scanner}: unreachable"
+
+
+def format_step(step: Decision | ReachabilityNotice) -> str:
+    if isinstance(step, ReachabilityNotice):
+        return format_reachability(step)
+    return format_decision(step)
 
 
 def format_conflict(conflict: Admission) -> list[str]:
@@ -33,12 +45,14 @@ def format_run(
     conflicts: list[Admission],
     recorded_count: int,
     include_assignment_note: bool,
+    steps: list[Decision | ReachabilityNotice] | None = None,
 ) -> str:
     lines = [
         f"policy: {policy}",
         f"fixture: {fixture_path}",
     ]
-    lines.extend(format_decision(decision) for decision in decisions)
+    printed = steps if steps is not None else decisions
+    lines.extend(format_step(step) for step in printed)
     lines.append("sync")
     if recorded_count == 0:
         lines.append("no admission recorded")

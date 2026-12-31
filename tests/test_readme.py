@@ -9,6 +9,10 @@ REQUIRED_LIMITS = (
     "Synchronization cannot reverse a physical admission.",
     "Assigned-gate policy reduces cross-gate risk and does not make admission unique.",
     "Strict online refuses when the authority is unreachable.",
+    "A fixture can change reachability mid-run.",
+    "A reconnect uploads local admissions and does not reverse them.",
+    "A still-disconnected scanner can still admit the same ticket.",
+    "The final sync still only reports.",
     "The idea is not new.",
     "This is not a door app and has not been used at a real event.",
 )

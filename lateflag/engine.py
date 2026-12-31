@@ -6,6 +6,9 @@ from lateflag.model import (
     Fixture,
     JournalEntry,
     POLICIES,
+    ReachabilityChange,
+    ReachabilityNotice,
+    Scan,
     Scanner,
 )
 
@@ -36,11 +39,20 @@ class Engine:
         self.journals: dict[str, list[JournalEntry]] = {scanner_id: [] for scanner_id in self.scanners}
         self.authority_admits: dict[str, str] = {}
         self.synced_admits: dict[str, list[str]] = {}
+        self.steps: list[Decision | ReachabilityNotice] = []
 
     def apply(self) -> list[Decision]:
         decisions: list[Decision] = []
-        for scan in self.scans:
-            decisions.append(self._decide(scan.scanner, scan.ticket))
+        self.steps = []
+        for event in self.scans:
+            if isinstance(event, ReachabilityChange):
+                self.steps.append(self._change_reachability(event))
+                continue
+            if not isinstance(event, Scan):
+                raise PolicyError("unknown fixture event")
+            decision = self._decide(event.scanner, event.ticket)
+            decisions.append(decision)
+            self.steps.append(decision)
         return decisions
 
     def sync(self) -> list[Admission]:
@@ -68,6 +80,27 @@ class Engine:
             recorded.extend(entry for entry in journal if entry.outcome == "admit")
         return recorded
 
+    def _change_reachability(self, event: ReachabilityChange) -> ReachabilityNotice:
+        scanner = self.scanners.get(event.scanner)
+        if scanner is None:
+            raise PolicyError(f"unknown scanner: {event.scanner}")
+        became_reachable = event.authority_reachable and not scanner.authority_reachable
+        scanner.authority_reachable = event.authority_reachable
+        if became_reachable:
+            self._upload_local_admissions(event.scanner)
+        return ReachabilityNotice(
+            scanner=event.scanner,
+            authority_reachable=event.authority_reachable,
+        )
+
+    def _upload_local_admissions(self, scanner_id: str) -> None:
+        """Record admissions that already happened. Do not refuse them."""
+        for entry in self.journals[scanner_id]:
+            if entry.outcome != "admit":
+                continue
+            if entry.ticket not in self.authority_admits:
+                self.authority_admits[entry.ticket] = scanner_id
+
     def _decide(self, scanner_id: str, ticket_id: str) -> Decision:
         scanner = self.scanners.get(scanner_id)
         if scanner is None:
@@ -87,11 +120,11 @@ class Engine:
                 return self._refuse(scanner_id, ticket_id, "authority unreachable")
             return self._authority_check(scanner_id, ticket_id)
 
-        if ticket_id in self.local_admits[scanner_id]:
-            return self._refuse(scanner_id, ticket_id, "already admitted on this scanner")
-
         if scanner.authority_reachable:
             return self._authority_check(scanner_id, ticket_id)
+
+        if ticket_id in self.local_admits[scanner_id]:
+            return self._refuse(scanner_id, ticket_id, "already admitted on this scanner")
 
         return self._admit_local(scanner_id, ticket_id, "admitted from local journal")
 

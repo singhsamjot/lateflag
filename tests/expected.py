@@ -47,6 +47,38 @@ sync
 no conflict
 """
 
+FIXTURE_06 = """\
+policy: unrestricted
+fixture: fixtures/06-reconnect-still-disconnected.json
+door-a T: admit — admitted from local journal
+door-a: reachable — uploaded local admissions
+door-a T: refuse — already admitted
+door-b T: admit — admitted from local journal
+sync
+conflict: ticket T scanners door-a, door-b
+each admission already happened
+"""
+
+FIXTURE_07 = """\
+policy: strict-online
+fixture: fixtures/07-strict-online-reconnect.json
+door-a T: refuse — authority unreachable
+door-a: reachable — uploaded local admissions
+door-a T: admit — admitted by the shared authority
+sync
+no conflict
+"""
+
+FIXTURE_08 = """\
+policy: unrestricted
+fixture: fixtures/08-reconnect-after-authority.json
+door-a T: admit — admitted by the shared authority
+door-b: reachable — uploaded local admissions
+door-b T: refuse — already admitted
+sync
+no conflict
+"""
+
 DEMO = "\n\n".join(
     [
         FIXTURE_01.rstrip("\n"),
@@ -54,5 +86,8 @@ DEMO = "\n\n".join(
         FIXTURE_03.rstrip("\n"),
         FIXTURE_04.rstrip("\n"),
         FIXTURE_05.rstrip("\n"),
+        FIXTURE_06.rstrip("\n"),
+        FIXTURE_07.rstrip("\n"),
+        FIXTURE_08.rstrip("\n"),
     ]
 ) + "\n"
